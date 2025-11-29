@@ -1,30 +1,25 @@
 import { useEffect, useState } from "react";
-import { getPatients, getPatientById } from "../services/fhirService";
+import { getPatients } from "../services/fhirService";
 
 export default function PatientList() {
   const [patients, setPatients] = useState([]);
-  const [search, setSearch] = useState("");
-  const [searchId, setSearchById] = useState("");
+  const [givenName, setGivenName] = useState("");  // recherche par given name
+  const [birthDate, setBirthDate] = useState("");  // recherche par date de naissance
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    fetchPatients(search, page);
+    fetchPatients(givenName, birthDate, page);
   }, [page]);
 
-  async function fetchPatients(searchTerm = "", pageNum = 1) {
+  async function fetchPatients(given = "", birth = "", pageNum = 1) {
     setLoading(true);
     try {
-      const data = await getPatients(searchTerm, pageNum);
-      console.log('data list patient',data);
-      
+      const data = await getPatients(given, birth, pageNum, 10); // 10 patients par page
       const entries = data.entry || [];
       const mapped = entries.map((e) => ({
         id: e.resource.id,
-        name:
-          e.resource.name?.[0]?.given?.join(" ") +
-          " " +
-          (e.resource.name?.[0]?.family || ""),
+        name: e.resource.name?.[0]?.given?.join(" ") || "-", // only given name
         gender: e.resource.gender || "-",
         birthDate: e.resource.birthDate || "-",
       }));
@@ -36,61 +31,11 @@ export default function PatientList() {
       setLoading(false);
     }
   }
- async function fetchPatientById(searchTerm = "") {
-   setLoading(true);
-   try {
-     const data = await getPatientById(searchTerm);
-     console.log(data);
-
-     // Check if the response is a single Patient resource
-     let patient = null;
-
-     if (data.resourceType === "Patient") {
-       // Direct single patient response
-       patient = {
-         id: data.id,
-         name:
-           (data.name?.[0]?.given?.join(" ") || "") +
-           " " +
-           (data.name?.[0]?.family || ""),
-         gender: data.gender || "-",
-         birthDate: data.birthDate || "-",
-       };
-     } else if (Array.isArray(data.entry)) {
-       // Fallback if it's returned as a bundle (rare for getById)
-       const e = data.entry[0]?.resource;
-       if (e?.resourceType === "Patient") {
-         patient = {
-           id: e.id,
-           name:
-             (e.name?.[0]?.given?.join(" ") || "") +
-             " " +
-             (e.name?.[0]?.family || ""),
-           gender: e.gender || "-",
-           birthDate: e.birthDate || "-",
-         };
-       }
-     }
-
-     // Set the patient as a single-item array (to fit your component)
-     setPatients(patient ? [patient] : []);
-   } catch (err) {
-     console.error("Error fetching patient:", err);
-     setPatients([]);
-   } finally {
-     setLoading(false);
-   }
- }
 
   const handleSearch = (e) => {
     e.preventDefault();
     setPage(1);
-    fetchPatients(search, 1);
-  };
-  const handleSearchById = (e) => {
-    e.preventDefault();
-    setPage(1);
-    fetchPatientById(searchId);
+    fetchPatients(givenName, birthDate, 1);
   };
 
   return (
@@ -101,30 +46,22 @@ export default function PatientList() {
 
       <form onSubmit={handleSearch} className="flex gap-3 mb-6">
         <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by name..."
-          className="flex-1 border border-gray-300 rounded-lg p-3 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400"
+          value={givenName}
+          onChange={(e) => setGivenName(e.target.value)}
+          placeholder="Given name..."
+          className="flex-1 border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-400 focus:border-blue-400"
+        />
+        <input
+          type="date"
+          value={birthDate}
+          onChange={(e) => setBirthDate(e.target.value)}
+          className="border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-400 focus:border-blue-400"
         />
         <button
           type="submit"
           className="bg-blue-600 text-white rounded-lg px-5 py-3 hover:bg-blue-700 transition-colors"
         >
           Search
-        </button>
-      </form>
-      <form onSubmit={handleSearchById} className="flex gap-3 mb-6">
-        <input
-          value={searchId}
-          onChange={(e) => setSearchById(e.target.value)}
-          placeholder="Search by ID..."
-          className="flex-1 border border-gray-300 rounded-lg p-3 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400"
-        />
-        <button
-          type="submit"
-          className="bg-blue-600 text-white rounded-lg px-5 py-3 hover:bg-blue-700 transition-colors"
-        >
-          Search by ID
         </button>
       </form>
 
@@ -136,7 +73,7 @@ export default function PatientList() {
             <thead className="bg-blue-100 text-blue-800">
               <tr>
                 <th className="py-3 px-5 border-b">ID</th>
-                <th className="py-3 px-5 border-b">Name</th>
+                <th className="py-3 px-5 border-b">Given Name</th>
                 <th className="py-3 px-5 border-b">Gender</th>
                 <th className="py-3 px-5 border-b">Birth Date</th>
               </tr>
@@ -149,7 +86,7 @@ export default function PatientList() {
                     className={idx % 2 === 0 ? "bg-gray-500" : "bg-gray-600"}
                   >
                     <td className="py-2 px-5">{p.id}</td>
-                    <td className="py-2 px-5">{p.name || "Unknown"}</td>
+                    <td className="py-2 px-5">{p.name}</td>
                     <td className="py-2 px-5 capitalize">{p.gender}</td>
                     <td className="py-2 px-5">{p.birthDate}</td>
                   </tr>
@@ -185,3 +122,4 @@ export default function PatientList() {
     </div>
   );
 }
+
