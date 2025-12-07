@@ -4,10 +4,22 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fhir-patient-viewer</title>
+    <title>🩺 FHIR Patient Viewer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
   </head>
-  <body>
-    <div id="root"></div>
+  <body class="bg-[#071422] min-h-screen flex flex-col">
+    
+    <!-- HEADER -->
+    <header class="flex items-center justify-center gap-3 py-4">
+      <img src="/vite.svg" alt="Logo" class="w-10 h-10" />
+      <h1 class="text-blue-400 text-3xl font-bold drop-shadow-lg">🩺 FHIR Patient Viewer</h1>
+    </header>
+
+    <!-- MAIN ROOT -->
+    <main class="flex-1">
+      <div id="root"></div>
+    </main>
+
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

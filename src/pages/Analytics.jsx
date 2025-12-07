@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import { getPatients } from "../services/fhirService";
 import {
   PieChart,
   Pie,
@@ -13,9 +13,8 @@ import {
   LineChart,
   Line,
   CartesianGrid,
+  Legend
 } from "recharts";
-
-const FHIR_BASE_URL = "https://hapi.fhir.org/baseR4";
 
 export default function Analytics() {
   const [patients, setPatients] = useState([]);
@@ -28,41 +27,29 @@ export default function Analytics() {
   async function fetchPatients() {
     setLoading(true);
     try {
-      // جلب أول 100 مريض
-      const res = await axios.get(`${FHIR_BASE_URL}/Patient`, {
-        params: { _count: 100 },
-      });
-
-      const entries = res.data.entry || [];
+      const data = await getPatients({ page: 1, _count: 200 });
+      const entries = data.entry || [];
       const mapped = entries.map((e) => ({
         gender: e.resource.gender || "unknown",
         birthDate: e.resource.birthDate || null,
       }));
-
       setPatients(mapped);
     } catch (err) {
-      console.error("Error fetching patients:", err);
+      console.error(err);
       setPatients([]);
     } finally {
       setLoading(false);
     }
   }
 
-  // Gender distribution
   const genderData = [
     { name: "Male", value: patients.filter((p) => p.gender === "male").length },
     { name: "Female", value: patients.filter((p) => p.gender === "female").length },
     { name: "Unknown", value: patients.filter((p) => p.gender === "unknown").length },
   ];
-  const COLORS = ["#3B82F6", "#EC4899", "#9CA3AF"];
+  const COLORS = ["#06b6d4", "#2563eb", "#60a5fa"];
 
-  // Age calculation
-  const getAge = (birthDate) => {
-    if (!birthDate) return null;
-    const diff = new Date().getFullYear() - new Date(birthDate).getFullYear();
-    return diff >= 0 ? diff : null;
-  };
-
+  const getAge = (b) => (b ? new Date().getFullYear() - new Date(b).getFullYear() : null);
   const ageGroups = [
     { label: "0-10", count: 0 },
     { label: "11-20", count: 0 },
@@ -81,86 +68,79 @@ export default function Analytics() {
     else ageGroups[4].count++;
   });
 
-  // Patients by Birth Year
-  const birthYearCounts = {};
-  patients.forEach((p) => {
+  // Courbe : Patients par année de naissance
+  const birthYearData = [];
+  const yearsMap = {};
+  patients.forEach(p => {
     if (!p.birthDate) return;
     const year = new Date(p.birthDate).getFullYear();
-    if (!birthYearCounts[year]) birthYearCounts[year] = 0;
-    birthYearCounts[year]++;
+    yearsMap[year] = (yearsMap[year] || 0) + 1;
+  });
+  Object.keys(yearsMap).sort().forEach(year => {
+    birthYearData.push({ year, count: yearsMap[year] });
   });
 
-  const birthYearData = Object.keys(birthYearCounts)
-    .sort((a, b) => a - b)
-    .map((year) => ({ year, count: birthYearCounts[year] }));
-
   return (
-    <div className="p-8">
-      <h1 className="text-2xl font-bold mb-6">Patient Analytics</h1>
+    <div className="flex flex-col items-center gap-6">
+      <div className="w-full card rounded-2xl p-6">
+        <h2 className="text-2xl font-semibold text-white mb-2">Patient Analytics</h2>
+        <p className="text-[var(--muted)]">Overview of gender, age, and birth year distribution</p>
+      </div>
+
       {loading ? (
-        <div className="text-center text-gray-500">Loading data...</div>
-      ) : patients.length === 0 ? (
-        <div className="text-center text-gray-500">No data available</div>
+        <div className="text-[var(--muted)]">Loading...</div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Gender Distribution */}
-          <div className="bg-white rounded-lg shadow p-4">
-            <h2 className="text-lg font-semibold mb-3">Gender Distribution</h2>
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie dataKey="value" data={genderData} outerRadius={100} label>
-                  {genderData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
+          {/* Gender Pie */}
+          <div className="card rounded-2xl p-4">
+            <h3 className="text-lg font-semibold text-white mb-3">Gender Distribution</h3>
+            <div style={{ height: 320 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie dataKey="value" data={genderData} outerRadius={100} label>
+                    {genderData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index]} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
           </div>
 
-          {/* Age Distribution Bar */}
-          <div className="bg-white rounded-lg shadow p-4">
-            <h2 className="text-lg font-semibold mb-3">Age Distribution (Bar)</h2>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={ageGroups}>
-                <XAxis dataKey="label" />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="count" fill="#3B82F6" />
-              </BarChart>
-            </ResponsiveContainer>
+          {/* Age Bar */}
+          <div className="card rounded-2xl p-4">
+            <h3 className="text-lg font-semibold text-white mb-3">Age Distribution</h3>
+            <div style={{ height: 320 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={ageGroups}>
+                  <XAxis dataKey="label" stroke="#9fb8cc" />
+                  <YAxis stroke="#9fb8cc" />
+                  <Tooltip />
+                  <Bar dataKey="count" fill="#06b6d4" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
 
-          {/* Age Distribution Line */}
-          <div className="bg-white rounded-lg shadow p-4">
-            <h2 className="text-lg font-semibold mb-3">Age Distribution (Line)</h2>
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={ageGroups}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="label" />
-                <YAxis />
-                <Tooltip />
-                <Line type="monotone" dataKey="count" stroke="#10B981" strokeWidth={3} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* Patients by Birth Year */}
-          <div className="bg-white rounded-lg shadow p-4">
-            <h2 className="text-lg font-semibold mb-3">Patients by Birth Year</h2>
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={birthYearData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="year" />
-                <YAxis />
-                <Tooltip />
-                <Line type="monotone" dataKey="count" stroke="#F59E0B" strokeWidth={3} />
-              </LineChart>
-            </ResponsiveContainer>
+          {/* Birth Year Line */}
+          <div className="card rounded-2xl p-4 md:col-span-2">
+            <h3 className="text-lg font-semibold text-white mb-3">Patients by Birth Year</h3>
+            <div style={{ height: 320 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={birthYearData}>
+                  <CartesianGrid stroke="#555" strokeDasharray="3 3" />
+                  <XAxis dataKey="year" stroke="#9fb8cc" />
+                  <YAxis stroke="#9fb8cc" />
+                  <Tooltip />
+                  <Legend />
+                  <Line type="monotone" dataKey="count" stroke="#2563eb" strokeWidth={3} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
           </div>
         </div>
       )}
     </div>
   );
 }
-

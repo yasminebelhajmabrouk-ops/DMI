@@ -1,18 +1,73 @@
-import React from "react";
+import { useEffect, useState } from "react";
+import { getAllergies } from "../services/fhirService";
+import Loader from "./Loader";
 
-export default function AllergiesList({ allergies }) {
-  if (!allergies || allergies.length === 0) return <p>Aucune allergie trouvée.</p>;
+export default function AllergiesList({ patientId }) {
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!patientId) return;
+    load();
+    // eslint-disable-next-line
+  }, [patientId]);
+
+  async function load() {
+    setLoading(true);
+    try {
+      const data = await getAllergies(patientId);
+      const entries = data.entry || [];
+      const mapped = entries.map((e) => {
+        const r = e.resource;
+        return {
+          id: r.id,
+          substance: r.code?.text || r.code?.coding?.[0]?.display || "Allergy",
+          status: r.clinicalStatus?.coding?.[0]?.code || r.clinicalStatus?.text || "unknown",
+          assertedDate: r.assertedDate || r.recordedDate || "N/A",
+        };
+      });
+      setItems(mapped);
+    } catch (err) {
+      console.error(err);
+      setItems([]);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
-    <div className="bg-white shadow-lg rounded-lg p-6 mb-6">
-      <h3 className="text-xl font-bold mb-4">Allergies</h3>
-      <ul className="list-disc pl-5">
-        {allergies.map((a, idx) => (
-          <li key={idx}>
-            {a.resource.code?.text || "-"} - {a.resource.reaction?.[0]?.manifestation?.[0]?.text || "-"}
-          </li>
-        ))}
-      </ul>
+    <div className="card rounded-2xl p-4 bg-[#0f1a2b]">
+      <h3 className="text-lg font-semibold text-white mb-3">Allergies</h3>
+      {loading && <Loader />}
+
+      <div className="max-h-64 overflow-auto text-sm text-[var(--muted)]">
+        <table className="w-full border-separate border-spacing-0">
+          <thead className="text-[var(--muted)] text-xs sticky top-0 bg-[#0f1a2b] z-10">
+            <tr>
+              <th className="py-2 text-left">Substance</th>
+              <th className="py-2 text-left">Status</th>
+              <th className="py-2 text-left">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.length > 0 ? (
+              items.map((a) => (
+                <tr key={a.id} className="border-t border-white/5">
+                  <td className="py-2 text-white">{a.substance}</td>
+                  <td className="py-2 text-white">{a.status}</td>
+                  <td className="py-2 text-white">{a.assertedDate?.split?.("T")?.[0] || "N/A"}</td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={3} className="py-2 text-[var(--muted)] text-center">
+                  No allergies found.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

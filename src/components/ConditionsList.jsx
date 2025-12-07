@@ -1,18 +1,73 @@
-import React from "react";
+import { useEffect, useState } from "react";
+import { getConditions } from "../services/fhirService";
+import Loader from "./Loader";
 
-export default function ConditionsList({ conditions }) {
-  if (!conditions || conditions.length === 0) return <p>Aucune condition trouvée.</p>;
+export default function ConditionsList({ patientId }) {
+  const [conditions, setConditions] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!patientId) return;
+    load();
+    // eslint-disable-next-line
+  }, [patientId]);
+
+  async function load() {
+    setLoading(true);
+    try {
+      const data = await getConditions(patientId);
+      const entries = data.entry || [];
+      const mapped = entries.map((e) => {
+        const r = e.resource;
+        return {
+          id: r.id,
+          name: r.code?.text || r.code?.coding?.[0]?.display || "Condition",
+          onset: r.onsetDateTime || r.recordedDate || "Unknown",
+          clinicalStatus: r.clinicalStatus?.coding?.[0]?.code || r.clinicalStatus?.text || r.verificationStatus?.text || "unknown",
+        };
+      });
+      setConditions(mapped);
+    } catch (err) {
+      console.error(err);
+      setConditions([]);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
-    <div className="bg-white shadow-lg rounded-lg p-6 mb-6">
-      <h3 className="text-xl font-bold mb-4">Conditions</h3>
-      <ul className="list-disc pl-5">
-        {conditions.map((c, idx) => (
-          <li key={idx}>
-            {c.resource.code?.text || "-"} - {c.resource.onsetDateTime || "-"} ({c.resource.clinicalStatus?.coding?.[0]?.code || "-"})
-          </li>
-        ))}
-      </ul>
+    <div className="card rounded-2xl p-4 bg-[#0f1a2b]">
+      <h3 className="text-lg font-semibold text-white mb-3">Conditions</h3>
+      {loading && <Loader />}
+      
+      <div className="max-h-64 overflow-auto text-sm text-[var(--muted)]">
+        <table className="w-full border-separate border-spacing-0">
+          <thead className="text-[var(--muted)] text-xs sticky top-0 bg-[#0f1a2b] z-10">
+            <tr>
+              <th className="py-2 text-left">Condition</th>
+              <th className="py-2 text-left">Onset</th>
+              <th className="py-2 text-left">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {conditions.length > 0 ? (
+              conditions.map((c) => (
+                <tr key={c.id} className="border-t border-white/5">
+                  <td className="py-2 text-white">{c.name}</td>
+                  <td className="py-2 text-white">{c.onset?.split?.("T")?.[0] || "Unknown"}</td>
+                  <td className="py-2 text-white">{c.clinicalStatus}</td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={3} className="py-2 text-[var(--muted)] text-center">
+                  No conditions found.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

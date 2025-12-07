@@ -16,26 +16,24 @@ export default function Sidebar({ onSelect }) {
       </div>
 
       <nav className="flex-1 p-4 space-y-2">
-        {/* Patients Button */}
         <button
           onClick={() => handleSelect("patients")}
           className={`flex items-center w-full gap-3 px-4 py-2 rounded-lg ${
             active === "patients"
-              ? "bg-blue-600 text-blue-900"      // ← texte bleu marine
-              : "bg-gray-800 hover:bg-gray-700 text-blue-900" // texte bleu marine aussi
+              ? "bg-blue-600"
+              : "bg-gray-800 hover:bg-gray-700"
           }`}
         >
           <UsersIcon className="w-5 h-5" />
           <span>Patients</span>
         </button>
 
-        {/* Analytics Button */}
         <button
           onClick={() => handleSelect("analytics")}
           className={`flex items-center w-full gap-3 px-4 py-2 rounded-lg ${
             active === "analytics"
-              ? "bg-blue-600 text-blue-900" 
-              : "bg-gray-800 hover:bg-gray-700 text-blue-900"
+              ? "bg-blue-600"
+              : "bg-gray-800 hover:bg-gray-700"
           }`}
         >
           <ChartBarIcon className="w-5 h-5" />
@@ -49,4 +47,3 @@ export default function Sidebar({ onSelect }) {
     </div>
   );
 }
-

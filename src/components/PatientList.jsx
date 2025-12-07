@@ -1,31 +1,47 @@
 import { useEffect, useState } from "react";
 import { getPatients } from "../services/fhirService";
+import Loader from "./Loader";
 
-export default function PatientList() {
+export default function PatientList({ onSelectPatient }) {
   const [patients, setPatients] = useState([]);
-  const [givenName, setGivenName] = useState("");  // recherche par given name
-  const [birthDate, setBirthDate] = useState("");  // recherche par date de naissance
-  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
 
+  const [name, setName] = useState("");
+  const [id, setId] = useState("");
+  const [birthDate, setBirthDate] = useState("");
+  const [gender, setGender] = useState("all");
+  const [page, setPage] = useState(1);
+
   useEffect(() => {
-    fetchPatients(givenName, birthDate, page);
+    fetchPatients();
+    // eslint-disable-next-line
   }, [page]);
 
-  async function fetchPatients(given = "", birth = "", pageNum = 1) {
+  async function fetchPatients() {
     setLoading(true);
     try {
-      const data = await getPatients(given, birth, pageNum, 10); // 10 patients par page
+      const payload = {
+        name: name.trim(),
+        id: id.trim(),
+        birthDate: birthDate.trim(),
+        gender: gender === "all" ? "" : gender,
+        page,
+      };
+      const data = await getPatients(payload);
       const entries = data.entry || [];
-      const mapped = entries.map((e) => ({
-        id: e.resource.id,
-        name: e.resource.name?.[0]?.given?.join(" ") || "-", // only given name
-        gender: e.resource.gender || "-",
-        birthDate: e.resource.birthDate || "-",
-      }));
+      const mapped = entries.map((e) => {
+        const r = e.resource;
+        return {
+          id: r.id,
+          name: `${r.name?.[0]?.given?.join(" ") || ""} ${r.name?.[0]?.family || ""}`.trim() || "Unknown",
+          gender: r.gender || "-",
+          birthDate: r.birthDate || "-",
+          raw: r,
+        };
+      });
       setPatients(mapped);
     } catch (err) {
-      console.error("Error fetching patients:", err);
+      console.error(err);
       setPatients([]);
     } finally {
       setLoading(false);
@@ -33,93 +49,82 @@ export default function PatientList() {
   }
 
   const handleSearch = (e) => {
-    e.preventDefault();
+    e?.preventDefault();
     setPage(1);
-    fetchPatients(givenName, birthDate, 1);
+    fetchPatients();
   };
 
   return (
-    <div className="p-6 max-w-5xl mx-auto bg-gray-50 min-h-screen">
-      <h1 className="text-3xl font-bold mb-6 text-center text-blue-800">
-        FHIR Patient Viewer
-      </h1>
-
-      <form onSubmit={handleSearch} className="flex gap-3 mb-6">
+    <div>
+      {/* FORMULAIRE DE RECHERCHE */}
+      <form onSubmit={handleSearch} className="flex flex-wrap gap-3 items-center mb-6">
         <input
-          value={givenName}
-          onChange={(e) => setGivenName(e.target.value)}
-          placeholder="Given name..."
-          className="flex-1 border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-400 focus:border-blue-400"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder=" search by Name"
+          className="px-3 py-2 rounded-lg bg-gray-200 text-center text-white border border-white/5 outline-none focus:ring-2 focus:ring-[var(--accent)]"
+        />
+        <input
+          value={id}
+          onChange={(e) => setId(e.target.value)}
+          placeholder="search by ID"
+          className="px-3 py-2 rounded-lg bg-gray-200 text-center text-white border border-white/5 outline-none focus:ring-2 focus:ring-[var(--accent)]"
         />
         <input
           type="date"
           value={birthDate}
           onChange={(e) => setBirthDate(e.target.value)}
-          className="border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-400 focus:border-blue-400"
+          className="px-3 py-2 rounded-lg bg-gray-200 text-center text-white border border-white/5 outline-none focus:ring-2 focus:ring-[var(--accent)]"
         />
-        <button
-          type="submit"
-          className="bg-blue-600 text-white rounded-lg px-5 py-3 hover:bg-blue-700 transition-colors"
-        >
+        
+
+        <button className="px-4 py-2 bg-[var(--accent)] text-black rounded-lg font-semibold hover:brightness-95 transition">
           Search
         </button>
       </form>
 
+      {/* LISTE DES PATIENTS */}
       {loading ? (
-        <div className="text-center text-gray-500">Loading...</div>
+        <Loader />
       ) : (
-        <div className="bg-white shadow-lg rounded-lg overflow-hidden">
-          <table className="w-full text-left border-collapse">
-            <thead className="bg-blue-100 text-blue-800">
-              <tr>
-                <th className="py-3 px-5 border-b">ID</th>
-                <th className="py-3 px-5 border-b">Given Name</th>
-                <th className="py-3 px-5 border-b">Gender</th>
-                <th className="py-3 px-5 border-b">Birth Date</th>
-              </tr>
-            </thead>
-            <tbody>
-              {patients.length > 0 ? (
-                patients.map((p, idx) => (
-                  <tr
-                    key={p.id}
-                    className={idx % 2 === 0 ? "bg-gray-500" : "bg-gray-600"}
-                  >
-                    <td className="py-2 px-5">{p.id}</td>
-                    <td className="py-2 px-5">{p.name}</td>
-                    <td className="py-2 px-5 capitalize">{p.gender}</td>
-                    <td className="py-2 px-5">{p.birthDate}</td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="4" className="text-center py-4 text-gray-900">
-                    Aucun patient trouvé.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {patients.length > 0 ? (
+            patients.map((p) => (
+              <div key={p.id} className="card rounded-2xl p-4 cursor-pointer hover:scale-[1.01] transition" onClick={() => onSelectPatient(p.id)}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-lg font-semibold text-white">{p.name}</h3>
+                    <p className="text-sm text-[var(--muted)] mt-1">ID: <span className="font-mono text-sm text-[var(--muted)]">{p.id}</span></p>
+                  </div>
+                  <div className="text-right">
+                    <div className="inline-block px-3 py-1 rounded-full text-sm font-medium" style={{ background: "rgba(255,255,255,0.03)" }}>
+                      <span className="text-[var(--muted)]">{p.gender}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 text-[var(--muted)]">
+                  <div>Birth: <span className="text-white ml-2">{p.birthDate || "N/A"}</span></div>
+                </div>
+
+                <div className="mt-4 flex justify-between items-center">
+                  <button onClick={(e) => { e.stopPropagation(); onSelectPatient(p.id); }} className="px-3 py-1 rounded-lg text-sm bg-[var(--accent-2)] text-white">View</button>
+                  <div className="text-sm text-[var(--muted)]">Details →</div>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="text-[var(--muted)]">No patients found.</div>
+          )}
         </div>
       )}
 
-      <div className="flex justify-between items-center mt-6">
-        <button
-          onClick={() => setPage((p) => Math.max(p - 1, 1))}
-          className="px-5 py-2 bg-gray-300 text-gray-700 rounded-lg disabled:opacity-50 hover:bg-gray-400 transition-colors"
-          disabled={page === 1}
-        >
-          Previous
-        </button>
-        <span className="text-gray-700 font-medium">Page {page}</span>
-        <button
-          onClick={() => setPage((p) => p + 1)}
-          className="px-5 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition-colors"
-        >
-          Next
-        </button>
+      {/* PAGINATION */}
+      <div className="flex items-center justify-between mt-6">
+        <button onClick={() => setPage((p) => Math.max(p - 1, 1))} disabled={page === 1} className="px-3 py-2 rounded-lg bg-white/5 text-[var(--muted)] disabled:opacity-50">Previous</button>
+        <div className="text-[var(--muted)]">Page {page}</div>
+        <button onClick={() => setPage((p) => p + 1)} className="px-3 py-2 rounded-lg bg-white/5 text-[var(--muted)]">Next</button>
       </div>
     </div>
   );
 }
-
