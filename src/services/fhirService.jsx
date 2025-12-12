@@ -1,7 +1,7 @@
 // src/services/fhirService.jsx
 import axios from "axios";
 
-const BASE_URL = "https://server.fire.ly/r4";
+const BASE_URL = "https://hapi.fhir.org/baseR4";
 const DEFAULT_COUNT = 20;
 
 export async function getPatients({ name = "", id = "", gender = "", page = 1, _count = DEFAULT_COUNT } = {}) {

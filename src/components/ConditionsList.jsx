@@ -37,7 +37,21 @@ export default function ConditionsList({ patientId }) {
 
   return (
     <div className="card rounded-2xl p-4 bg-[#0f1a2b]">
-      <h3 className="text-lg font-semibold text-white mb-3">Conditions</h3>
+      <h2
+  className="
+    text-2xl font-bold text-blue-400 
+    text-center 
+    mb-6 
+    px-4 py-2 
+    rounded-xl 
+    bg-white/10 
+    backdrop-blur-md 
+    shadow-md
+  "
+>
+  Condition
+</h2>
+
       {loading && <Loader />}
       
       <div className="max-h-64 overflow-auto text-sm text-[var(--muted)]">

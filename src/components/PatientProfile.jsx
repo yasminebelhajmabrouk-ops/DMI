@@ -1,17 +1,15 @@
 import { useEffect, useState } from "react";
-import { getPatientById } from "../services/fhirService";
+import { getPatientById, getObservations, getConditions } from "../services/fhirService";
 import ObservationsList from "./ObservationsList";
 import ConditionsList from "./ConditionsList";
 import AllergiesList from "./AllergiesList";
 import EncountersList from "./EncountersList";
 import Loader from "./Loader";
-import { getObservations, getConditions } from "../services/fhirService";
 
 export default function PatientProfile({ patientId, onBack }) {
   const [patient, setPatient] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Pour la mini-carte
   const [observationsCount, setObservationsCount] = useState(0);
   const [conditionsCount, setConditionsCount] = useState(0);
 
@@ -19,7 +17,6 @@ export default function PatientProfile({ patientId, onBack }) {
     if (!patientId) return;
     loadPatient();
     loadSummary();
-    // eslint-disable-next-line
   }, [patientId]);
 
   async function loadPatient() {
@@ -66,65 +63,93 @@ export default function PatientProfile({ patientId, onBack }) {
 
       {/* Mini-carte résumé */}
       <div className="card rounded-2xl p-4 flex gap-6 bg-[#0a1b2a]">
-        <div className="flex-1 text-white">
-          <div className="text-sm text-[var(--muted)]">Age</div>
-          <div className="font-semibold">{age}</div>
+        <div className="flex-1 text-white text-lg">
+          <div className="text-white/70">Age</div>
+          <div className="text-gray-400">{age}</div>
         </div>
-        <div className="flex-1 text-white">
-          <div className="text-sm text-[var(--muted)]">Observations</div>
-          <div className="font-semibold">{observationsCount}</div>
+        <div className="flex-1 text-white text-lg">
+          <div className="text-white/70">Observations</div>
+          <div className="text-gray-400">{observationsCount}</div>
         </div>
-        <div className="flex-1 text-white">
-          <div className="text-sm text-[var(--muted)]">Pathologies</div>
-          <div className="font-semibold">{conditionsCount}</div>
+        <div className="flex-1 text-white text-lg">
+          <div className="text-white/70">Pathologies</div>
+          <div className="text-gray-400">{conditionsCount}</div>
         </div>
       </div>
 
       {/* Profil complet */}
       <div className="card rounded-2xl p-6">
+        {/* Titre principal */}
+        <h2
+          className="
+            text-2xl font-bold text-blue-400 
+            text-center 
+            mb-6 
+            px-4 py-2 
+            rounded-xl 
+            bg-white/10 
+            backdrop-blur-md 
+            shadow-md
+          "
+        >
+          Patient Information
+        </h2>
+
         <div className="flex flex-col md:flex-row gap-6">
           <div className="flex-1">
-            <h2 className="text-2xl font-semibold text-white">{name || "Unknown"}</h2>
-            <p className="text-[var(--muted)] mt-1">ID: <span className="font-mono">{patient.id}</span></p>
+            {/* Name */}
+            <div className="text-white text-lg">Name :</div>
+            <div className="text-gray-400 text-lg">{name || "Unknown"}</div>
+
+            <div className="text-white text-lg mt-2">ID :</div>
+            <div className="text-gray-400 text-lg">{patient.id}</div>
 
             <div className="mt-4 grid grid-cols-2 gap-3">
               <div>
-                <div className="text-[var(--muted)] text-sm">Birth date</div>
-                <div className="text-white">{birthDate}</div>
+                <div className="text-white text-lg">Birth date :</div>
+                <div className="text-gray-400 text-lg">{birthDate}</div>
               </div>
               <div>
-                <div className="text-[var(--muted)] text-sm">Age</div>
-                <div className="text-white">{age}</div>
+                <div className="text-white text-lg">Age :</div>
+                <div className="text-gray-400 text-lg">{age}</div>
               </div>
               <div>
-                <div className="text-[var(--muted)] text-sm">Gender</div>
-                <div className="text-white">{gender}</div>
+                <div className="text-white text-lg">Gender :</div>
+                <div className="text-gray-400 text-lg">{gender}</div>
               </div>
               <div>
-                <div className="text-[var(--muted)] text-sm">Contacts</div>
-                <div className="text-white">{telecom.map(t => `${t.system}: ${t.value}`).join(", ") || "N/A"}</div>
+                <div className="text-white text-lg">Contacts :</div>
+                <div className="text-gray-400 text-lg">
+                  {telecom.map(t => `${t.system}: ${t.value}`).join(", ") || "N/A"}
+                </div>
               </div>
             </div>
           </div>
 
           <div className="md:w-72">
-            <div className="text-[var(--muted)] text-sm mb-2">Address</div>
+            {/* Address */}
+            <div className="text-white text-lg mb-2">Address :</div>
             {address ? (
-              <div className="text-white text-sm">
+              <div className="text-gray-400 text-lg">
                 <div>{address.line?.join(" ")}</div>
                 <div>{address.city} {address.postalCode}</div>
                 <div>{address.country}</div>
               </div>
             ) : (
-              <div className="text-[var(--muted)]">No address</div>
+              <div className="text-gray-400 text-lg">No address</div>
             )}
 
-            <div className="mt-4 text-[var(--muted)] text-sm">Identifiers</div>
-            <ul className="text-white text-sm mt-2 space-y-1">
+            {/* Identifiers */}
+            <div className="mt-4 text-white text-lg">Identifiers :</div>
+            <ul className="text-gray-400 text-lg mt-2 space-y-1">
               {identifiers.length > 0 ? (
-                identifiers.map((idn, idx) => <li key={idx} className="text-sm">{idn.system || "system"} — {idn.value}</li>)
+                identifiers.map((idn, idx) => (
+                  <li key={idx}>
+                    {idn.system || "system"} — {idn.value}
+                  </li>
+                ))
               ) : (
-                <li className="text-[var(--muted)]">No identifiers</li>
+                <li>No identifiers</li>
               )}
             </ul>
           </div>
